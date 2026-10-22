@@ -1,0 +1,134 @@
+ENTERPRISE RAG + MULTI-AGENT
+WORKFLOW PLATFORM
+Complete Technical Report & Project Documentation
+Version 1.1 (Updated October 2026)
+New in this version: Jev + Laya decision layer, LangSmith, enhanced guardrails & eval
+Six Core Innovations
+1. Permission-First Retrieval    2. Grounding Transparency
+3. Stateful Multi-Step Agents    4. MCP-First Integrations
+5. Continuous Accuracy Measurement    6. System One Decisions (Jev + Laya)
+Table of Contents
+1. Abstract
+Enterprise organizations store knowledge across Slack, Google Drive, Confluence, Jira, Notion and many other systems. Knowledge workers spend a large share of their time searching and stitching information together. This platform solves that problem with a production-grade Enterprise RAG and Multi-Agent system.
+The platform is built on six pillars: (1) permission-first retrieval that filters at query time, (2) sentence-level grounding scores, (3) stateful multi-step agents with LangGraph, (4) MCP-based integrations, (5) continuous evaluation with LangSmith and typed decision models, and (6) a hybrid System One decision layer using Laya (local) and Jev (hosted) for fast, low-cost routing, relevance checks, guardrails and eval.
+Every irreversible action requires user confirmation. Sensitive outputs can be routed to an admin review queue. Cost, latency and accuracy are measured continuously. The design is intentionally self-hostable and multi-tenant.
+2. Problem Statement
+Existing enterprise search and first-generation AI assistants fail in five critical ways: they ignore document permissions during retrieval, they give answers without measurable grounding, they cannot take coordinated multi-step actions, they provide no continuous accuracy measurement, and they have weak or expensive real-time guardrails.
+This project directly addresses all five gaps with a permission-aware hybrid retrieval stack, grounded multi-agent orchestration, MCP connectors, LangSmith observability, and a Jev + Laya decision layer for routing, relevance, safety and evaluation.
+3. System Architecture (Updated)
+The system has six logical layers:
+CLIENT LAYER — Next.js Chat · Slack Bot · REST API
+API GATEWAY (FastAPI) — Auth · Rate limits · Org isolation · Request logging
+DECISION LAYER (NEW) — Laya (local) + Jev (hosted) for routing, relevance, guardrails, eval
+ORCHESTRATION — Intent → LangGraph (Knowledge / Action / Multi-step agents)
+MCP INTEGRATION — Slack · Google Drive · Jira · Notion · Custom API
+RETRIEVAL & STORAGE — Qdrant (permission-filtered) · PostgreSQL · Redis
+OBSERVABILITY — LangSmith · OpenTelemetry · Langfuse (optional) · Prometheus
+4. System One Decision Layer: Jev + Laya
+4.1 What Are System One Models?
+Jev (TypeSafe AI) and Laya (Convai Innovations) are decision models. They do not generate free-form text. You send them a state (text or JSON) plus typed questions (Choice, Score, or Noul/yes-no). They return calibrated probabilities in one forward pass. This makes them ideal for routing, relevance scoring, guardrails and evaluation inside the agent loop.
+4.2 Comparison
+Aspect
+Jev (Hosted)
+Laya (Local)
+Deployment
+Managed API
+Self-hosted / on-device
+Latency
+~70–400 ms
+~10–50 ms local
+Cost
+Very low per token
+Your compute only
+Zero-shot accuracy
+Stronger on complex choices
+Weaker until fine-tuned
+Data residency
+Leaves your infra
+Stays local
+Best use in this project
+High-stakes guardrails & complex decisions
+High-volume routing & relevance
+4.3 Recommended Hybrid Strategy
+Use Laya locally for high-volume, lower-stakes decisions: simple intent classification, chunk relevance filtering, routine routing.
+Use Jev (or escalate from Laya) for high-stakes decisions: sensitive content detection, action-risk scoring before irreversible tools, out-of-scope checks, production guardrails.
+Pattern: call Laya first → if confidence is low or impact is high → escalate to Jev.
+Optional: use the open-source jevals library so the same evaluation definitions work offline and online.
+4.4 Where Decisions Sit in the Pipeline
+Intent / task-type classification (replace or augment GPT-4o-mini)
+Chunk relevance gate after hybrid search + Cohere rerank
+Grounding / claim support checks before final answer
+Action risk scoring before any write tool (Jira, Slack, Notion)
+Sensitive-content and prompt-injection checks
+Continuous and nightly evaluation signals
+5. Observability with LangSmith
+LangSmith (from LangChain) is the primary observability and evaluation platform for this project. It provides:
+Full traces of every LangGraph run (nodes, tool calls, LLM calls, state)
+Dataset creation and evaluation runners
+Online evaluation and production monitoring
+Feedback collection and annotation queues
+Cost and latency dashboards per run and per node
+All agent graphs, retrieval steps and decision-model calls should be traced through LangSmith. Optional secondary tracing with OpenTelemetry and Langfuse is supported for infrastructure metrics, but LangSmith is the source of truth for LLM and agent quality.
+6. Guardrails and Security (Enhanced)
+6.1 Three-Layer Guardrail Model
+Layer 1 — Deterministic (code)
+Qdrant permission filters applied at search time
+Source-system tokens enforce native ACLs (Slack channels, Drive folders, Jira projects)
+Allow-listed tools only; strict parameter schemas
+Per-task and monthly cost budgets
+Explicit user confirmation required for every irreversible action
+Layer 2 — System One decisions (Laya + Jev)
+Prompt-injection detection on retrieved documents and tool results
+Sensitive category detection (HR, financial, PII)
+Action risk scoring (destructive? out of scope? needs human?)
+Relevance and support checks before synthesis
+Layer 3 — LLM + Human
+Full synthesis only after the above gates pass
+Low confidence or high risk → admin review queue or user confirmation
+Immutable audit log of every decision and probability
+6.2 Security Principles
+Multi-tenant isolation: PostgreSQL RLS + org-scoped Qdrant collections
+OAuth tokens encrypted at rest (AES-256-GCM + KMS)
+Retrieved document content treated as untrusted input
+Tool output never authorizes the next tool call by itself
+Short permission-cache TTL + webhook-driven invalidation
+7. Evaluation Framework
+Evaluation has two complementary parts:
+Deep quality (nightly)
+100-item labeled dataset covering knowledge, cross-source, action, multi-step, ambiguous and out-of-scope queries
+RAGAS metrics: faithfulness, answer relevancy, context precision, context recall
+LangSmith evaluation runners and dataset versioning
+Fast continuous signals (every trace or high sample)
+Typed decisions via Laya/Jev/jevals for routing accuracy, tool selection, groundedness, scope adherence, injection resistance
+Extremely low cost and low variance compared with LLM-as-judge
+Targets (to be measured, not assumed): routing accuracy > 87%, groundedness > 0.85, P95 latency < 4 s for simple queries, average cost < $0.06 per query.
+8. High-Level Implementation Phases
+Detailed beginner walkthrough is provided separately. High-level phases:
+Phase 0 — Foundations & Environment
+Python, Node, Docker, Git, accounts (OpenAI/Anthropic, LangSmith, optional Jev/Laya), local Postgres + Qdrant + Redis.
+Phase 1 — Permission-Aware Retrieval
+Ingest documents with ACLs, hybrid search, permission filters, basic knowledge Q&A with citations.
+Phase 2 — Decision Layer + Guardrails
+Integrate Laya (local) and/or Jev, relevance gates, sensitive-content checks, action risk scoring.
+Phase 3 — Multi-Agent Orchestration
+LangGraph state machine, confirmation gates, Jira/Slack write actions, audit log.
+Phase 4 — Evaluation & Observability
+LangSmith tracing, labeled dataset, RAGAS + typed decision evals, dashboards.
+Phase 5 — Polish & Production Hardening
+Admin review queue, cost budgets, load testing, documentation, deployment.
+9. Technology Stack (Updated)
+Backend: Python 3.11+, FastAPI, LangGraph, LangSmith
+Frontend: Next.js 15 + Clerk (or similar auth)
+Vector DB: Qdrant (dense + sparse hybrid)
+Primary DB: PostgreSQL with Row-Level Security
+Cache/Queue: Redis
+Decision models: Laya (local) + Jev (hosted)
+LLMs: Claude / GPT family for synthesis; fast models only where still needed
+Integrations: MCP servers for Slack, Google Drive, Jira, Notion
+Eval: LangSmith + RAGAS + jevals-style typed decisions
+Observability: LangSmith (primary), OpenTelemetry, optional Langfuse
+10. Conclusion
+This platform combines permission-first retrieval, grounded multi-agent workflows, MCP extensibility, continuous measurement, and a modern System One decision layer (Laya + Jev). The result is an enterprise-ready system that can search, reason, act and stay safe under real permission and cost constraints.
+Version 1.1 explicitly elevates LangSmith as the observability and evaluation backbone and makes real-time, low-cost guardrails practical through typed decision models.
+END OF TECHNICAL REPORT v1.1
+Enterprise RAG + Multi-Agent Workflow Platform
